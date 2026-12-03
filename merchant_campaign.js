@@ -207,7 +207,7 @@
   },
   get active(){return !!cut||!!ui;},get cutsceneActive(){return !!cut;},get merchantArrivalSeen(){return snapshot().merchantArrivalSeen;},get merchantUnlocked(){return snapshot().merchantUnlocked;},
   skipCutscene:()=>cut?finish():false,tryStart,update,draw,actors,blocks,interact,isNpcVisible:n=>n.eventId!=='merchant'||visible(),drawActor:ctx=>A.draw(ctx,actor),drawShipAccent,
-  owns,open,useItem,buy,beginTravel,startGame,abortGame:()=>{gameStarted=null;gameBest=null;},dialogue,
+  owns,open,useItem,buy,beginTravel,startGame,finishGame(){observeRecords();flushRecord();},abortGame:()=>{gameStarted=null;gameBest=null;},dialogue,
   snapshot:()=>({visible:visible(),cutscene:cut?{phase:phase(),time:cut.time,total:cut.total,build:cut.build}:null,ui:ui?{...ui}:null,animation:A.diagnostics(actor),data:snapshot(),toast:toastTime>0?toast:null,gameStarted})});
  g.FestivalBackpack=Object.freeze({get items(){return C.items.filter(item=>owns(item.id));},open:()=>open('backpack'),use:useItem,owns});
 })(window);

@@ -38,7 +38,7 @@ test('minigame celebration finishes first; held or repeated result input cannot 
  const g=setup();firstThree(g);g.award('arco');g.tick();assert.equal(g.env.RavokArrival.active,false);
  g.key(' ');g.setResult(true);g.tick(1000);assert.equal(g.env.RavokArrival.active,false);
  g.tick(1000);g.key(' ',true);assert.equal(g.env.RavokArrival.active,false);
- g.key(' ',false,'keyup');g.tap();assert.equal(g.env.RavokArrival.snapshot().phase,'FADE_OUT');
+ g.key(' ',false,'keyup');g.tap();assert.equal(g.env.RavokArrival.active,false);g.setScene('ILHA_ARCO');g.tick();assert.equal(g.env.RavokArrival.snapshot().phase,'FADE_OUT');
  for(let i=0;i<20;i++)g.tap();assert.equal(g.env.RavokArrival.snapshot().phase,'FADE_OUT');
  assert.equal(g.calls.resume,0);assert.equal(g.env.RavokEvent.ravokArrivalSeen,false);
 });
@@ -60,9 +60,9 @@ test('unfinished pending save remains unfinished and can resume before Overworld
  const g=setup();firstThree(g);g.award('arco');const reload=setup(Object.fromEntries(g.store));reload.setScene('ILHA_ARCO');reload.tick();
  assert.equal(reload.env.RavokArrival.active,true);assert.equal(reload.env.RavokEvent.ravokArrivalSeen,false);assert.equal(reload.calls.resume,0);
 });
-test('a victory starts arrival automatically after its short result hold, without an extra command',()=>{
+test('fourth medal waits for confirmed return to the island regardless of time on the result',()=>{
  const g=setup();firstThree(g);g.award('arco');g.setResult(true);g.tick();g.tick(2300);
- assert.equal(g.env.RavokArrival.active,false);g.tick(101);assert.equal(g.env.RavokArrival.active,true);
+ assert.equal(g.env.RavokArrival.active,false);g.tick(60000);assert.equal(g.env.RavokArrival.active,false);g.setScene('ILHA_ARCO');g.tick();assert.equal(g.env.RavokArrival.active,true);
  assert.equal(g.env.RavokArrival.snapshot().phase,'FADE_OUT');assert.equal(g.calls.enter,1);
 });
 test('legacy saves already at four medals are not given a retroactive arrival cutscene',()=>{

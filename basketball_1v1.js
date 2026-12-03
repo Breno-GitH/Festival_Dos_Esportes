@@ -934,7 +934,7 @@
             if (this.phase === 'RESULT') {
                 this.player.animTick += step;
                 this.master.animTick += step;
-                if (this.pressed('space') || this.pressed('j')) {
+                if (this.winner !== 'zorp' && (this.pressed('space') || this.pressed('j'))) {
                     this.reset(true);
                     keys.space = false;
                     keys.j = false;
@@ -1146,7 +1146,7 @@
             ctx.fillText(won ? 'ZORPZIN VENCEU!' : 'MESTRE VENCEU!', canvas.width / 2, 112);
             ctx.fillStyle = '#ffffff';
             ctx.font = '11px monospace';
-            ctx.fillText('[ESPAÇO OU J] REVANCHE', canvas.width / 2, 190);
+            ctx.fillText(won ? '[SPACE] CONTINUAR' : '[ESPAÇO OU J] REVANCHE', canvas.width / 2, 190);
             ctx.fillText('[ESC] MENU DE PAUSA', canvas.width / 2, 216);
             ctx.textAlign = 'left';
         }

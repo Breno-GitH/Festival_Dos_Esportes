@@ -1,5 +1,6 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
 const dialogBox = document.getElementById("dialog-box");
 const dialogText = document.getElementById("dialog-text");
 const hintText = document.getElementById("hint-text");
@@ -1400,7 +1401,7 @@ function updateEscaladaGame() {
     }
     
     if (escaladaGame.gameState === 'GAMEOVER') {
-        if (climbUpPressed) {
+        if (!escaladaGame.win && climbUpPressed) {
             currentScene = "ILHA_ESCALADA";
             document.getElementById('game-title').style.visibility = '';
             climbUpPressed = false;
@@ -1693,7 +1694,7 @@ function drawEscaladaGame() {
 
             ctx.fillStyle = ((globalThis.MinigamePause?.now() ?? Date.now()) % 600 < 300) ? "#2ecc71" : "#ffffff";
             ctx.font = "bold 12px monospace";
-            ctx.fillText("[W / ESPAÇO] CONTINUAR", canvas.width / 2, 265);
+            ctx.fillText("[SPACE] CONTINUAR", canvas.width / 2, 265);
             ctx.textAlign = "left";
         } else {
             drawOverlayScreen("QUEDA NA MONTANHA...", [
@@ -2490,7 +2491,7 @@ function updateArco(now=(globalThis.MinigamePause?.now() ?? performance.now())) 
     }
 
     if (arcoGame.gameState === 'GAMEOVER') {
-        if (archeryShootPressed) {
+        if (!arcoGame.win && archeryShootPressed) {
             currentScene = 'ILHA_ARCO';
             keys.space = false;
             archeryShootPressed = false;
@@ -2707,7 +2708,7 @@ function drawArcoGame() {
                 scoreLine,
                 'Bullseyes: ' + arcoGame.stats.playerBullseyes,
                 'Insignia do Arco conquistada!'
-            ], '#2ecc71');
+            ], '#2ecc71', '[SPACE] CONTINUAR');
         } else {
             drawOverlayScreen('O MESTRE VENCEU', [
                 scoreLine,
@@ -2812,8 +2813,8 @@ const npcs = [
 
     // NPCs da Ilha de Boxe (Arena dos Campeões)
     { scene: "ILHA_ESQUI", x: 225, y: 110, img: imgNpcMestreBoxe, tamanho: 50, msg: "> MESTRE DO BOXE: Controle a distância e vença dois rounds. Fintas e esquivas abrem a guarda!", isMaster: "JOGO_BOXE" },
-    { scene: "ILHA_ESQUI", x: 130, y: 190, img: imgNpcTreinadorBoxe, tamanho: 44, msg: "> TREINADOR: WASD movimenta no ringue. J dá o golpe leve, K o pesado. Segure L para defender e use I para esquivar. Combine J, J e K!" },
-    { scene: "ILHA_ESQUI", x: 345, y: 130, img: imgNpcArbitroBoxe, tamanho: 44, msg: "> ÁRBITRO: Lute com distância e timing. Os dois começam com 100 de vida. Quem chegar a zero perde por KO." },
+    { scene: "ILHA_ESQUI", x: 130, y: 190, img: imgNpcTreinadorBoxe, tamanho: 44, msg: "> TREINADOR: WASD movimenta no ringue. J dá o golpe leve, K o pesado. Segure SHIFT para defender, use SPACE para esquivar e L para fintar. Combine J, J e K!" },
+    { scene: "ILHA_ESQUI", x: 345, y: 130, img: imgNpcArbitroBoxe, tamanho: 44, msg: "> ÁRBITRO: Lute com distância e timing. Os dois começam com 100 de vida. Um KO decide o round. Dois rounds vencem a luta." },
     { id: "pugilista_apostador", scene: "ILHA_ESQUI", x: 98, y: 186, img: imgNpcBoxeador, tamanho: 44, msg: "> PUGILISTA/APOSTADOR: Ganhe do Mestre do Boxe sem cair nenhuma vez. Volte aqui para receber 40 moedas." },
 
     { id: "aprendiz_pingpong", scene: "ILHA_PINGPONG", x: 138, y: 187, img: imgAprendiz, tamanho: 44, msg: "> APRENDIZ: Desafiei o mestre e não consegui fazer um ponto... Esse vovô é realmente bom nisso ou eu sou muito ruim?" },
@@ -2838,7 +2839,7 @@ const npcs = [
         y: 106,
         img: imgMestreCorridaNpc,
         tamanho: 50,
-        msg: "> MESTRE DA CORRIDA: Duas voltas. Escolha bem a raia, salte as barreiras e me alcance na reta final!",
+        msg: "> MESTRE DA CORRIDA: Três voltas. Escolha bem a raia, salte as barreiras e me alcance na reta final!",
         isMaster: "JOGO_CORRIDA"
     },
     
@@ -2960,12 +2961,28 @@ function isColliding(player, box) {
     );
 }
 
+// The ordinary islands share a chamfered 418 x 264 deck. Natural islands
+// supply their own shoreline, river crossing and mountain silhouette.
+function islandGroundAt(scene, x, y) {
+    const exits = IslandNavigation.routes[scene];
+    if (x >= 205 && x <= 245 && ((exits.n && y <= 36) || (exits.s && y >= 264))) return true;
+    if (y >= 130 && y <= 170 && ((exits.w && x <= 34) || (exits.e && x >= 416))) return true;
+    const dx = Math.min(x - 16, 434 - x), dy = Math.min(y - 18, 282 - y);
+    return dx >= 0 && dy >= 0 && dx + dy >= 20;
+}
+
 function checkObstacleCollision(nextX, nextY) {
+    if (nextX < 0 || nextX > 450 || nextY < 0 || nextY > 300) return true;
     if (currentScene === "HUB" && AdventureIntro.collides(nextX, nextY)) return true;
     if (currentScene === "HUB" && MerchantCampaign.blocks({x:nextX-10,y:nextY-8,w:20,h:10})) return true;
     if(window.SurfCoinExchange?.blocks({x:nextX-10,y:nextY-8,w:20,h:10}))return true;
     if (currentScene === "HUB" && MastersFarewell.collides(nextX, nextY)) return true;
     const feetBox = { x: nextX - 10, y: nextY - 8, w: 20, h: 10 };
+    if (currentScene !== 'ILHA_ARCO' && currentScene !== 'ILHA_ESCALADA') {
+        for (const x of [feetBox.x, feetBox.x + feetBox.w])
+            for (const y of [feetBox.y, feetBox.y + feetBox.h])
+                if (!islandGroundAt(currentScene, x, y)) return true;
+    }
     if (currentScene === "ILHA_ARCO" && ArcheryIsland.blocks(feetBox)) return true;
     if (currentScene === "ILHA_ESCALADA" && ClimbIsland.blocks(feetBox)) return true;
     if (currentScene === "ILHA_ESCALADA" && RavokEvent.blocks(feetBox)) return true;
@@ -2996,8 +3013,46 @@ function checkObstacleCollision(nextX, nextY) {
     return false;
 }
 
+// Confirmation is queued until update, so the gamepad's paired Space/E events
+// both belong to the result and cannot speak to a Master on the returning frame.
+let presentedVictory = null, confirmedVictory = null;
+function isSportVictory(scene) {
+    switch (scene) {
+        case 'JOGO_PINGPONG': return pingPong.gameState === 'GAMEOVER' && pingPong.win;
+        case 'JOGO_ARCO': return arcoGame.gameState === 'GAMEOVER' && arcoGame.win;
+        case 'JOGO_ESCALADA': return escaladaGame.gameState === 'GAMEOVER' && escaladaGame.win;
+        case 'JOGO_BOXE': return boxeGame.phase === 'RESULT' && boxeGame.winner === 'zorp';
+        case 'JOGO_BASQUETE': return window.basketball1v1?.phase === 'RESULT' && basketball1v1.winner === 'zorp';
+        case 'JOGO_CORRIDA': return window.corridaMaratona?.phase === 'RESULT' && corridaMaratona.player.finishOrder === 1;
+        case 'JOGO_SKATE': return window.skateOllieRuntime?.simulation.state.phase === 'COMPLETED';
+        case 'JOGO_SURF': return window.surfEndlessGame?.state === 'COMPLETE';
+        default: return false;
+    }
+}
+function victoryInput(key, fresh) {
+    if (!isSportVictory(currentScene) || PreGameBrief.active) return false;
+    if (!['space','enter','e','w','r','j'].includes(key)) return false;
+    if (fresh && presentedVictory === currentScene &&
+        (key === 'space' || (key === 'enter' && currentScene === 'JOGO_SURF'))) confirmedVictory = currentScene;
+    return true;
+}
+function finishConfirmedVictory(scene) {
+    if (scene === 'JOGO_SURF' && !surfEndlessGame.closeRun()) return;
+    window.MerchantCampaign?.finishGame();
+    clearPauseInput();
+    window.skateOllieRuntime?.clearBriefingInput();
+    returnToSportIsland(scene);
+    if (scene === 'JOGO_ARCO') dialogText.textContent = '> MESTRE ARQUEIRO: Mira excelente! Voce venceu por ' + arcoGame.playerScore + ' a ' + arcoGame.mestreScore + '.';
+    if (scene === 'JOGO_PINGPONG') dialogText.textContent = '> MESTRE: Reflexo Lendário! Você superou o ritmo frenético e ganhou a Insígnia do Ping-Pong!';
+    if (['JOGO_PINGPONG','JOGO_ARCO','JOGO_ESCALADA'].includes(scene)) dialogBox.classList.add('show');
+}
 function update() {
     if(window.MinigamePause?.active)return;
+    if (confirmedVictory) {
+        const scene = confirmedVictory;
+        confirmedVictory = null;
+        if (scene === currentScene && isSportVictory(scene)) { finishConfirmedVictory(scene); return; }
+    }
     window.ArcheryField.syncCanvas(canvas,currentScene);
     window.JukeboxPlayer?.update();
     if (typeof TitleScreen !== "undefined" && TitleScreen.isActive()) {
@@ -3069,11 +3124,13 @@ function update() {
             else if (moveX < 0) zorpSprite.row = 2;  
             else if (moveX > 0) zorpSprite.row = 3;  
 
-            let nextX = player.x + moveX * player.speed;
-            let nextY = player.y + moveY * player.speed;
-
-            if (!checkObstacleCollision(nextX, player.y)) player.x = nextX;
-            if (!checkObstacleCollision(player.x, nextY)) player.y = nextY;
+            const dx = moveX * player.speed, dy = moveY * player.speed;
+            const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3));
+            for (let step = 0; step < steps; step++) {
+                const x = player.x + dx / steps, y = player.y + dy / steps;
+                if (dx && !checkObstacleCollision(x, player.y)) player.x = x;
+                if (dy && !checkObstacleCollision(player.x, y)) player.y = y;
+            }
             zorpSprite.isMoving = player.x !== previousX || player.y !== previousY;
             if (zorpSprite.row !== previousRow) { zorpSprite.animIndex = 0; zorpSprite.timer = 0; }
 
@@ -3091,40 +3148,23 @@ function update() {
             zorpSprite.timer = 0;
         }
 
-        // Transições de Mapa
-        if (currentScene === "HUB") {
-            if (player.y < 5 && player.x > 200 && player.x < 240) { currentScene = "ILHA_ESQUI"; player.y = 265; }
-            else if (player.x > 430 && player.y > 120 && player.y < 170) { currentScene = "ILHA_PINGPONG"; player.x = 20; }
-            else if (player.y > 280 && player.x > 200 && player.x < 240) { currentScene = "ILHA_SKATE"; player.y = 20; }
-            else if (player.x < 10 && player.y > 120 && player.y < 170) { currentScene = "ILHA_ARCO"; player.x = 420; }
-        } 
-        else if (currentScene === "ILHA_ESQUI") {
-            if (player.y > 280) { currentScene = "HUB"; player.y = 15; }
+        // Crossing the deck edge alone is insufficient: both feet must be on the exit.
+        const routes = IslandNavigation.routes[currentScene];
+        let exit;
+        if (player.x >= 215 && player.x <= 235) {
+            if (player.y < 5) exit = 'n';
+            if (player.y > 280) exit = 's';
         }
-        else if (currentScene === "ILHA_PINGPONG") {
-            if (player.x < 10) { currentScene = "HUB"; player.x = 420; }
-            else if (player.y < 5) { currentScene = "ILHA_SURF"; player.y = 265; }
+        if (player.y >= 138 && player.y <= 168) {
+            if (player.x < 10) exit = 'w';
+            if (player.x > 430) exit = 'e';
         }
-        else if (currentScene === "ILHA_SKATE") {
-            if (player.y < 5) { currentScene = "HUB"; player.y = 270; }
-            else if (player.x > 430) { currentScene = "ILHA_BASQUETE"; player.x = 20; }
-            else if (player.x < 10) { currentScene = "ILHA_CORRIDA"; player.x = 420; }
-        }
-        else if (currentScene === "ILHA_BASQUETE") {
-            if (player.x < 10) { currentScene = "ILHA_SKATE"; player.x = 420; }
-        }
-        else if (currentScene === "ILHA_CORRIDA") {
-            if (player.x > 430) { currentScene = "ILHA_SKATE"; player.x = 20; }
-        }
-        else if (currentScene === "ILHA_ARCO") {
-            if (player.x > 430) { currentScene = "HUB"; player.x = 20; }
-            else if (player.y < 5) { currentScene = "ILHA_ESCALADA"; player.y = 265; }
-        }
-        else if (currentScene === "ILHA_ESCALADA") {
-            if (player.y > 280) { currentScene = "ILHA_ARCO"; player.y = 15; }
-        }
-        else if (currentScene === "ILHA_SURF") {
-            if (player.y > 280) { currentScene = "ILHA_PINGPONG"; player.y = 15; }
+        if (exit && routes?.[exit]) {
+            currentScene = routes[exit];
+            if (exit === 'n') player.y = 265;
+            if (exit === 's') player.y = 15;
+            if (exit === 'e') player.x = 20;
+            if (exit === 'w') player.x = 420;
         }
 
         // Physical region entry is saved before any NPC dialogue or minigame can open.
@@ -3216,7 +3256,7 @@ function update() {
                 overworldConversationText = RavokEvent.interact(npcProximo) || CaptainRoute.interact(npcProximo) || FestivalChallenges.interact(npcProximo) || MerchantCampaign.interact(npcProximo) || NormalIslandNpcs.interact(npcProximo) || npcProximo.msg;
                 if (!RavokEvent.conversationActive) dialogText.innerHTML = overworldConversationText + extra;
                 if (!npcProximo.isMaster && !npcProximo.eventId && npcProximo.id !== 'capitao') {
-                    normalNpcDialogue = npcProximo.id; zorpSprite.isMoving = false;
+                    normalNpcDialogue = npcProximo; zorpSprite.isMoving = false;
                 }
             } else {
                 dialogText.innerHTML = overworldConversationNpc === npcProximo
@@ -3251,7 +3291,8 @@ function update() {
     } else if (currentScene === SURF_SCENE) {
         window.updateSurfMinigame();
     }
-    if(currentScene.startsWith('JOGO_')&&!/ESC/.test(hintText.innerText))hintText.innerText+=' | [ESC] PAUSA';
+    if (isSportVictory(currentScene)) hintText.innerText='[SPACE] CONTINUAR';
+    else if(currentScene.startsWith('JOGO_')&&!/ESC/.test(hintText.innerText))hintText.innerText+=' | [ESC] PAUSA';
 }
 
 // -------------------------------------------------------------
@@ -3315,7 +3356,9 @@ function clearMinigameBriefInput() {
 function returnFromMinigameBrief(id) {
     const destination = PRE_GAME_RETURN[id];
     if (!destination) return;
-    [currentScene, player.x, player.y] = destination;
+    const landing = PAUSE_DESTINATIONS[currentScene];
+    currentScene = destination[0];
+    if (landing && checkObstacleCollision(player.x, player.y)) placeNearMaster(landing);
     document.getElementById('game-title').style.visibility = '';
     if (id === 'marathon') window.corridaMaratona?.setPresentation?.(false);
     dialogBox.classList.remove('show');
@@ -3323,6 +3366,7 @@ function returnFromMinigameBrief(id) {
 }
 
 function startMinigameFromBrief(id) {
+    presentedVictory = confirmedVictory = null;
     window.MerchantCampaign?.startGame(id);
     clearMinigameBriefInput();
     if (id === 'pingpong') {
@@ -3475,7 +3519,7 @@ function updatePingPong() {
             pingPong.medalAwarded = true;
         }
         if (!keys.space) pingPong.resultInputArmed = true;
-        if (keys.space && pingPong.resultInputArmed) {
+        if (!pingPong.win && keys.space && pingPong.resultInputArmed) {
             currentScene = "ILHA_PINGPONG";
             keys.space = false;
             dialogText.innerHTML = pingPong.win ? "> MESTRE: Reflexo Lendário! Você superou o ritmo frenético e ganhou a Insígnia do Ping-Pong!" : "> MESTRE: Foi um belo confronto de 50 pontos! Respire fundo e tente novamente!";
@@ -4768,6 +4812,10 @@ function draw() {
     else if (currentScene === "JOGO_SKATE") drawSkateGame();
     else if (currentScene === "JOGO_CORRIDA") window.drawCorridaMaratona();
     else if (currentScene === SURF_SCENE) window.drawSurfMinigame();
+    presentedVictory = isSportVictory(currentScene) &&
+        (currentScene !== 'JOGO_PINGPONG' || pingPong.medalAwarded) &&
+        (currentScene !== 'JOGO_SURF' || surfEndlessGame.frame - surfEndlessGame.resultShownAt >= 58) &&
+        (currentScene !== 'JOGO_SKATE' || skateJourney.snapshot().stageAge > .55) ? currentScene : null;
     if(!currentScene.startsWith("JOGO_"))window.IslandNavigation?.drawWorld(ctx,displayScene);
     
     if (!currentScene.startsWith("JOGO_")) {
@@ -4803,7 +4851,6 @@ function draw() {
     MastersFarewell.draw(ctx);
     CaptainRoute.draw(ctx);
     PreGameBrief.draw(ctx,canvas);
-    RavokArrival.drawPrompt(ctx);
     RavokEvent.drawOverlay(ctx);
     MerchantCampaign.draw(ctx);
     window.IslandNavigation?.draw(ctx);
@@ -5029,28 +5076,13 @@ MedalCompletion.init({
     drawActor: drawPlayer
 });
 
-const RAVOK_RESULT_SPORT = Object.freeze({JOGO_PINGPONG:'pingpong',JOGO_BASQUETE:'basketball',
-    JOGO_CORRIDA:'marathon',JOGO_SKATE:'skate',JOGO_ARCO:'archery',JOGO_ESCALADA:'climbing',JOGO_BOXE:'boxing',JOGO_SURF:'surf'});
 RavokArrival.init({
     get canvas(){return canvas.width===ArcheryField.WIDTH?ArcheryField.transitionFrame(canvas):canvas;},scene:()=>currentScene,
     busy:()=>window.SurfCoinExchange?.active||TitleScreen.isActive()||AdventureIntro.active||PreGameBrief.active||CaptainRoute.active||EndingCinematic.active||MedalCompletion.active||MastersFarewell.active,
     isOverworld:scene=>scene==='HUB'||scene.startsWith('ILHA_'),
-    resultReady:scene=>{
-        if(scene==='JOGO_PINGPONG')return pingPong.gameState==='GAMEOVER';
-        if(scene===BASKETBALL_SCENE)return window.basketball1v1?.phase==='RESULT';
-        if(scene==='JOGO_CORRIDA')return window.corridaMaratona?.phase==='RESULT';
-        if(scene==='JOGO_SKATE')return window.skateOllieRuntime?.simulation.state.phase==='COMPLETED';
-        if(scene==='JOGO_ARCO')return arcoGame.gameState==='GAMEOVER';
-        if(scene==='JOGO_ESCALADA')return escaladaGame.gameState==='GAMEOVER';
-        if(scene==='JOGO_BOXE')return boxeGame.phase==='RESULT';
-        if(scene===SURF_SCENE)return window.surfEndlessGame?.state==='COMPLETE';
-        return false;
-    },
     // The Overworld player is separate from every sport's actor. Preserve its
     // valid entry position; a generic briefing spawn can be inside the mountain.
-    destination:scene=>RAVOK_RESULT_SPORT[scene]
-        ?[PRE_GAME_RETURN[RAVOK_RESULT_SPORT[scene]][0],player.x,player.y]
-        :(scene==='HUB'||scene.startsWith('ILHA_'))?[scene,player.x,player.y]:null,
+    destination:()=>[currentScene,player.x,player.y],
     clearInput:clearMinigameBriefInput,
     enter:()=>{currentScene='RAVOK_ARRIVAL';hideOverworldUI();dialogBox.classList.remove('show');},
     resume:destination=>{
@@ -5262,19 +5294,29 @@ function abandonPausedMinigame(scene) {
  }
  window.FestivalChallenges?.abort(d[3]);window.MerchantCampaign?.abortGame();
  clearPauseInput();window.skateOllieRuntime?.clearBriefingInput();
- currentScene=d[0];player.x=d[1];player.y=d[2];
+ returnToSportIsland(scene);
+ return true;
+}
+function placeNearMaster(d) {
+ player.x=d[1];player.y=d[2];
  // Keep the chosen landing point terrestrial and clear of scenery/NPC feet.
  const master=npcs.find(n=>n.scene===currentScene&&n.isMaster);
  const nearMaster=master?[[master.x,master.y+65],[master.x+50,master.y+55],[master.x-50,master.y+55]]:[];
  const candidates=[...nearMaster,[d[1],d[2]],[225,230],[225,250],[245,245],[205,245],[350,245],[315,230],[145,230]];
  const point=candidates.find(([x,y])=>!checkObstacleCollision(x,y)&&!npcs.some(n=>n.scene===currentScene&&RavokEvent.isNpcVisible(n)&&Math.hypot(x-n.x,y-n.y)<35));
  if(point)[player.x,player.y]=point;
+}
+function returnToSportIsland(scene) {
+ const d=PAUSE_DESTINATIONS[scene];
+ currentScene=d[0];placeNearMaster(d);
+ if(scene==='JOGO_CORRIDA')window.corridaMaratona.setPresentation(false);
  normalNpcDialogue=null;overworldConversationNpc=null;overworldConversationText=null;overworldFocusNpc=null;
  zorpSprite.isMoving=false;dialogBox.classList.remove('show');showOverworldUI();
  document.getElementById('game-title').style.visibility='';return true;
 }
 window.IslandNavigation?.init({scene:()=>currentScene,player,busy:()=>TitleScreen.isActive()||AdventureIntro.active||PreGameBrief.active||RavokArrival.active||RavokOutcome.active||RavokEvent.conversationActive||RavokEvent.exitActive||MerchantCampaign.active||CaptainRoute.active||EndingCinematic.active||MedalCompletion.active||MastersFarewell.active||IslandOrientation.active||SurfCoinExchange.active||!!normalNpcDialogue});
-window.MinigamePause?.init({scene:()=>currentScene,
+window.MinigamePause?.init({scene:()=>currentScene, victoryInput, won:isSportVictory,
+ world:()=>!!IslandNavigation.routes[currentScene] && !normalNpcDialogue && !AdventureIntro.conversation && !RavokEvent.exitActive,
  busy:()=>TitleScreen.isActive()||AdventureIntro.active||PreGameBrief.active||RavokArrival.active||RavokOutcome.active||RavokEvent.conversationActive||RavokEvent.exitActive||MerchantCampaign.active||CaptainRoute.active||EndingCinematic.active||MedalCompletion.active||MastersFarewell.active||IslandOrientation.active||SurfCoinExchange.active,
  capture:()=>{const frozen=document.createElement('canvas');frozen.width=canvas.width;frozen.height=canvas.height;frozen.getContext('2d').drawImage(canvas,0,0);return frozen;},
  hideDialogue:()=>dialogBox.classList.remove('show'),

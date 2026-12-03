@@ -456,7 +456,7 @@ function drawBoxingRoundOverlay(g){
         bottom=r.wins.zorp>=2||r.wins.master>=2?'LUTA ENCERRADA':'PRÓXIMO ROUND EM INSTANTES';
     }
     if(phase==='INTERMISSION'){title='INTERVALO';main=r.wins.zorp+' — '+r.wins.master;sub='ZORPZIN                 MESTRE';bottom='PRÓXIMO: ROUND '+(r.number+1);}
-    if(final){title='RESULTADO FINAL';main=boxeGame.winner==='zorp'?'VITÓRIA':'DERROTA';sub='ZORPZIN '+r.wins.zorp+' — '+r.wins.master+' MESTRE';bottom='R REINICIAR / ESC PAUSA / SAÍDA';}
+    if(final){title='RESULTADO FINAL';main=boxeGame.winner==='zorp'?'VITÓRIA':'DERROTA';sub='ZORPZIN '+r.wins.zorp+' — '+r.wins.master+' MESTRE';bottom=boxeGame.winner==='zorp'?'[SPACE] CONTINUAR':'R REINICIAR / ESC PAUSA / SAÍDA';}
     g.font='bold 8px monospace';g.fillStyle='#c5d4d7';g.fillText(title,225,119);
     g.font='bold '+(main.length<4?25:18)+'px monospace';g.fillStyle=final&&boxeGame.winner==='master'?'#f2a0a3':'#ffe7b0';g.fillText(main,225,143);
     g.font='9px monospace';g.fillStyle='#e6e7dc';g.fillText(sub,225,159);

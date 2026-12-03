@@ -42,8 +42,8 @@ test('new multiball balls flash only when emitted; renderer does not spawn or sc
 });
 test('POINT appears only after the real scoreboard increases, then expires without extending the game pause',()=>{
  const {f,g,b}=setup();f.observe(g,0);b.state='MISSED';f.observe(g,16);assert.equal(f.snapshot().point,null);
- g.playerScore=1;f.observe(g,32);assert.equal(f.snapshot().point,'POINT ZORP');assert.equal(f.snapshot().holdMs,0);
- f.observe(g,400);assert.equal(f.snapshot().point,'POINT ZORP');f.observe(g,463);assert.equal(f.snapshot().point,null);
+ g.playerScore=1;f.observe(g,32);assert.equal(f.snapshot().point,'POINT ZORPZIN');assert.equal(f.snapshot().holdMs,0);
+ f.observe(g,400);assert.equal(f.snapshot().point,'POINT ZORPZIN');f.observe(g,463);assert.equal(f.snapshot().point,null);
  g.playerScore=0;f.observe(g,470);assert.equal(f.snapshot().totals.points,1);g.opponentScore=1;f.observe(g,480);assert.equal(f.snapshot().point,'POINT MASTER');
 });
 test('missed balls use a brief outward visual exit, without moving the physical stopped ball or granting points',()=>{

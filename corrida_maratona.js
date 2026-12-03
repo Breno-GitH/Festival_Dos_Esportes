@@ -61,21 +61,17 @@
 
         makeObstacleFrames() {
             return {
-                hurdle: rect(25, 78, 125, 115),
-                puddle: rect(480, 78, 205, 142),
-                cone: rect(930, 72, 92, 125),
-                barricade: rect(24, 1110, 132, 125),
-                startingBlock: rect(687, 1110, 118, 120),
-                backmarker: rect(24, 386, 100, 165),
-                zigzag: rect(512, 386, 100, 165),
-                cart: rect(894, 384, 118, 150),
-                judge: rect(20, 760, 115, 165),
-                rolling: rect(370, 1110, 130, 125),
-                robot: rect(970, 1110, 105, 120),
-                bottle: rect(604, 775, 95, 130),
-                sponge: rect(985, 785, 90, 115),
-                pigeon: rect(25, 940, 92, 130),
-                tape: rect(648, 930, 185, 135)
+                hurdle: rect(28, 82, 115, 99),
+                puddle: rect(495, 206, 230, 121),
+                cone: rect(930, 84, 72, 89),
+                barricade: rect(22, 1125, 130, 97),
+                startingBlock: rect(670, 1138, 123, 80),
+                cart: rect(1115, 397, 122, 107),
+                rolling: rect(377, 1116, 120, 105),
+                bottle: rect(612, 773, 33, 67),
+                sponge: rect(968, 815, 77, 53),
+                pigeon: rect(29, 971, 85, 84),
+                tape: rect(981, 962, 238, 87)
             };
         }
 
@@ -136,12 +132,13 @@
                 judge: 'mobile_judge',
                 robot: 'mobile_maintenance_robot'
             }[type];
-            if (mobileRunner) {
-                const source = this.runnerFrame(mobileRunner, 'RUN', 'RIGHT', 0);
-                return this.safeDraw(context, 'runners', source, x - width / 2, y - height, width, height, alpha);
-            }
-            const source = this.obstacles[type];
-            return this.safeDraw(context, 'obstacles', source, x - width / 2, y - height, width, height, alpha);
+            const source = mobileRunner ? this.runnerFrame(mobileRunner, 'RUN', 'RIGHT', 0) : this.obstacles[type];
+            if (!source) return false;
+            const scale = Math.min(width / source.w, height / source.h);
+            const w = source.w * scale, h = source.h * scale;
+            const feet = mobileRunner ? 7 * scale : 0;
+            return this.safeDraw(context, mobileRunner ? 'runners' : 'obstacles', source,
+                Math.round(x - w / 2), Math.round(y - h + feet), w, h, alpha);
         }
     }
 
@@ -639,7 +636,7 @@
                     this.startCountdown();
                     return;
                 }
-                if (this.phase === 'RESULT' && !event.repeat && (key === ' ' || key === 'r')) {
+                if (this.phase === 'RESULT' && this.player.finishOrder !== 1 && !event.repeat && (key === ' ' || key === 'r')) {
                     this.restartCount++;
                     this.reset();
                     this.startCountdown();
@@ -1205,7 +1202,7 @@
                     ctx.fillText(`${index+1}º${marker}  ${time}`,canvas.width/2,99+index*22);
                 });
                 ctx.fillStyle = '#9eeaff';
-                ctx.fillText(`[ESPAÇO/R] REINICIAR  •  [ESC] PAUSAR`, canvas.width / 2, 245);
+                ctx.fillText(won ? '[SPACE] CONTINUAR' : '[ESPAÇO/R] REINICIAR  •  [ESC] PAUSAR', canvas.width / 2, 245);
             }
 
             if (this.distractionTimer > 0) {

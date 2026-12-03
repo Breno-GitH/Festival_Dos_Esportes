@@ -53,7 +53,7 @@ test('victory is decided at 50, but medal waits for celebration and held Space c
  for(let i=0;i<89;i++)g.a.update();assert.equal(g.env.insignias.pingpong,false);assert.equal(a.resultTicks,89);
  g.a.update();assert.equal(g.env.insignias.pingpong,true);assert.equal(a.medalAwarded,true);assert.equal(g.env.currentScene,'JOGO_PINGPONG');
  assert.equal(JSON.stringify(a.balls),balls);assert.deepEqual([a.playerX,a.playerY,a.opponentX,a.opponentY],coords);
- g.a.finish();assert.equal(a.resultTicks,90);g.env.keys.space=false;g.a.update();g.env.keys.space=true;g.a.update();assert.equal(g.env.currentScene,'ILHA_PINGPONG');
+ g.a.finish();assert.equal(a.resultTicks,90);g.env.keys.space=false;g.a.update();g.env.keys.space=true;g.a.update();assert.equal(g.env.currentScene,'JOGO_PINGPONG','only the shared fresh result-key event can confirm a win');
 });
 test('defeat never grants a medal and match resources stay stopped during its presentation',()=>{
  const g=setup(),a=g.a.game;a.gameState='PLAYING';a.opponentScore=50;g.a.finish();const tick=a.masterAI.tick;

@@ -40,6 +40,7 @@
 
     let previousKeys = new Set();
     let currentPad = null;
+    let interactAlongsideSpace = false;
 
     function getPad() {
         if (!navigator.getGamepads) {
@@ -117,8 +118,12 @@
 
         // B - botão inferior
         if (isPressed(pad, BUTTONS.B)) {
+            if (!previousKeys.has(" ")) {
+                interactAlongsideSpace = !window.MinigamePause?.active &&
+                    (typeof currentScene === "undefined" || !currentScene.startsWith("JOGO_"));
+            }
             keys.add(" ");
-            keys.add("e");
+            if (interactAlongsideSpace) keys.add("e");
         }
 
         // A - botão direito

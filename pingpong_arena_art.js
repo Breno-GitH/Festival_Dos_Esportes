@@ -114,7 +114,7 @@
         panel(c,91,103,268,100);text(c,game.win?'VITORIA!':'DERROTA',225,113,game.win?'#d8c68b':'#cfb49a',2,'center');
         text(c,game.playerScore+' - '+game.opponentScore,225,139,'#e4ead9',2,'center');
         text(c,game.win?(game.medalAwarded?'INSIGNIA CONQUISTADA':'DESAFIO CONCLUIDO'):'O MESTRE VENCEU',225,163,'#a8c4b4',1,'center');
-        if((game.resultTicks||0)>=90)text(c,'[SPACE] VOLTAR',225,187,'#d9dfcb',1,'center');
+        if((game.resultTicks||0)>=90)text(c,'[SPACE] CONTINUAR',225,187,'#d9dfcb',1,'center');
         c.restore();
     }
     global.PingPongArenaArt=Object.freeze({floor,architecture,hud,badge,intro,result,matchPoint});

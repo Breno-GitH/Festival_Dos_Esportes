@@ -19,7 +19,7 @@
         [302,95,'surf'],[225,233,'skate'],[302,233,'basketball'],[145,233,'race'],
         [145,162,'archery'],[145,95,'climbing']]);
     let config=null,active=false,index=0,time=0,elapsed=0,line=0,lineTime=0,last=0;
-    let readyScene=null,readySince=0,returnPoint=null,previousFrame=null,cleanIsland=null,landedIsland=null;
+    let returnPoint=null,previousFrame=null,cleanIsland=null,landedIsland=null;
     let archipelago=null,audio=null,voices=0,completedRuns=0,saveFailed=false;
     const held=new Set(),norm=k=>String(k).toLowerCase(),now=()=>performance.now();
     const phase=()=>active?shots[index].id:'INACTIVE';
@@ -55,7 +55,7 @@
         // Capture while the pending event still suppresses its permanent ship and NPCs.
         cleanIsland=config.captureIsland(false);landedIsland=config.captureIsland(true);
         previousFrame=frame;index=0;elapsed=0;line=0;lineTime=0;last=now();active=true;saveFailed=false;
-        readyScene=null;config.clearInput();config.enter();unlockAudio();enterShot();return true;
+        config.clearInput();config.enter();unlockAudio();enterShot();return true;
     }
     function tryStart(scene){
         if(!active&&pending()&&config&&!config.busy()&&config.isOverworld(scene))return start(scene);
@@ -65,19 +65,14 @@
         // Called only after all timed shots and all three manually advanced lines.
         if(!global.RavokEvent.completeArrival()){saveFailed=true;return;}
         saveFailed=false;completedRuns++;
-        active=false;config.clearInput();config.resume(returnPoint);readyScene=null;
+        active=false;config.clearInput();config.resume(returnPoint);
         previousFrame=cleanIsland=landedIsland=null;
     }
     function update(scene){
         if(!config)return false;
         if(!active){
             if(tryStart(scene))return true;
-            if(pending()&&config.resultReady(scene)){
-                if(readyScene!==scene){readyScene=scene;readySince=now();config.clearInput();}
-                if(now()-readySince>=2400)return start(scene);
-                return true; // Brief victory hold; its normal confirmation can end it early.
-            }
-            readyScene=null;return false;
+            return false;
         }
         const stamp=now(),dt=document.hidden?0:Math.max(0,Math.min(.1,(stamp-last)/1000));last=stamp;
         if(saveFailed)return true;
@@ -103,17 +98,10 @@
             }
             return true;
         }
-        if(pending()&&config&&config.resultReady(config.scene())){
-            event.preventDefault?.();event.stopImmediatePropagation?.();
-            if([' ','enter','escape'].includes(norm(event.key))&&!event.repeat&&!wasHeld&&readyScene===config.scene()&&now()-readySince>=700){
-                unlockAudio();start(config.scene());
-            }
-            return true;
-        }
         return false;
     }
     global.addEventListener('keydown',event=>{const key=norm(event.key),wasHeld=held.has(key);held.add(key);handleKeyDown(event,wasHeld);},true);
-    global.addEventListener('keyup',event=>{held.delete(norm(event.key));if(active||pending()&&config?.resultReady(config.scene())){
+    global.addEventListener('keyup',event=>{held.delete(norm(event.key));if(active){
         event.preventDefault?.();event.stopImmediatePropagation?.();}},true);
     global.addEventListener('blur',()=>held.clear());
     global.addEventListener('festival:medal-unlocked',onAward);
@@ -271,14 +259,10 @@
         }
         g.restore();
     }
-    function drawPrompt(g){
-        if(active||!readyScene||!pending())return;
-        g.save();fill(g,'rgba(9,20,32,.95)',116,274,218,17);g.fillStyle='#d9e3ce';g.font='8px monospace';g.textAlign='center';g.fillText('[ESPAÇO / ENTER] CONTINUAR',225,285);g.restore();
-    }
     global.RavokArrival=Object.freeze({
-        init(options){config=options;},get active(){return active;},skip:()=>active?finish():false,tryStart,update,draw,drawPrompt,
+        init(options){config=options;},get active(){return active;},skip:()=>active?finish():false,tryStart,update,draw,
         snapshot:()=>({active,pending:pending(),seen:global.RavokEvent.ravokArrivalSeen,phase:phase(),time,elapsed,line,
-            dialogue:phase()==='DIALOGUE'?lines[line]:null,readyScene,completedRuns,saveFailed,
+            dialogue:phase()==='DIALOGUE'?lines[line]:null,completedRuns,saveFailed,
             duration:shots.reduce((sum,s)=>sum+(s.duration||0),0),k7Outside:['DIALOGUE','WITHDRAW','FADE_BACK'].includes(phase())||phase()==='K7_EXIT'&&time>=2.2,
             ravokOutside:false,returnPoint:returnPoint?[...returnPoint]:null})
     });

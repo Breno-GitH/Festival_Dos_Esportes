@@ -94,7 +94,8 @@ window.addEventListener("keydown", event => {
     if (event.code === "Space") {
         event.preventDefault();
         if (event.repeat || skateOllieInput.held) return;
-        if (["FAILED", "COMPLETED"].includes(skateOllieSimulation.state.phase)) {
+        if (skateOllieSimulation.state.phase === "COMPLETED") return;
+        if (skateOllieSimulation.state.phase === "FAILED") {
             skateOllieInput.restart = true;
             return;
         }
@@ -525,7 +526,7 @@ function drawSkateGame() {
         drawSkateOllieOverlay("LINHA COMPLETA", [
             `BANK FINAL ${skateCombo.bankedScore}`,
             `DISTÂNCIA ${Math.floor(state.distance)} · 2 CHECKPOINTS`,
-            "SPACE PARA UMA NOVA RUN"
+            "[SPACE] CONTINUAR"
         ], "#a5f5ab");
     }
 }
